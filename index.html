@@ -3,36 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>KOLOKO Cyber Race</title>
+<title>KOLOKO Cyber Race 3.0</title>
 <script src="https://telegram.org"></script>
 <style>
   *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
   body{overflow:hidden;background:#090d16;font-family:sans-serif;touch-action:manipulation;color:#fff}
   canvas{display:block;width:100vw;height:100vh}
-  #ui{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:bold;pointer-events:none;z-index:10}
-  .pill{background:rgba(15,23,42,.85);padding:7px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.4);display:flex;align-items:center;gap:5px}
-  #sndBtn{pointer-events:auto;cursor:pointer;font-size:18px;padding:6px 10px}
-  #powerups{position:absolute;top:56px;left:12px;display:flex;gap:6px;pointer-events:none;z-index:10}
-  .ptag{padding:4px 9px;border-radius:8px;font-size:12px;font-weight:bold;display:none}
-  .screen{position:absolute;inset:0;background:rgba(9,13,22,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:20;text-align:center;padding:20px}
-  h1{font-size:30px;color:#38bdf8;margin-bottom:8px;text-shadow:0 0 15px rgba(56,189,248,.6)}
-  p{font-size:14px;color:#94a3b8;margin-bottom:18px;max-width:320px;line-height:1.4}
-  .btn-row{display:flex;gap:12px;margin-top:10px}
-  button{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;padding:13px 28px;font-size:17px;font-weight:bold;border-radius:25px;cursor:pointer;box-shadow:0 4px 15px rgba(56,189,248,.35)}
+  #ui{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:bold;pointer-events:none;z-index:10}
+  .pill{background:rgba(15,23,42,.88);padding:6px 10px;border-radius:10px;border:1px solid rgba(56,189,248,.4);display:flex;align-items:center;gap:4px}
+  #sndBtn{pointer-events:auto;cursor:pointer;font-size:16px}
+  #powerups{position:absolute;top:48px;left:10px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none;z-index:10}
+  .ptag{padding:3px 8px;border-radius:7px;font-size:11px;font-weight:bold;display:none}
+  #fireBtn{position:absolute;bottom:22px;right:20px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,#ef4444,#991b1b);border:3px solid #fca5a5;color:#fff;font-size:13px;font-weight:bold;display:none;justify-content:center;align-items:center;z-index:15;box-shadow:0 0 18px rgba(239,68,68,.6);cursor:pointer}
+  #fireBtn:active{transform:scale(.9)}
+  .screen{position:absolute;inset:0;background:rgba(9,13,22,.96);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:20;text-align:center;padding:15px;overflow-y:auto}
+  h1{font-size:26px;color:#38bdf8;margin-bottom:5px;text-shadow:0 0 15px rgba(56,189,248,.6)}
+  p{font-size:13px;color:#94a3b8;margin-bottom:12px;max-width:330px;line-height:1.4}
+  .quest-box{background:#1e293b;border:1px solid #38bdf8;border-radius:12px;padding:10px 14px;margin-bottom:14px;width:100%;max-width:340px;font-size:13px}
+  .btn-row{display:flex;gap:10px;margin-top:6px}
+  button{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;padding:12px 22px;font-size:15px;font-weight:bold;border-radius:22px;cursor:pointer;box-shadow:0 4px 15px rgba(56,189,248,.35)}
   button:active{transform:scale(.96)}
-  .btn-shop{background:linear-gradient(135deg,#d97706,#facc15);color:#0f172a;box-shadow:0 4px 15px rgba(250,204,21,.35)}
-  #garageGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:350px;margin-bottom:18px}
-  .car-card{background:#1e293b;border:2px solid #334155;border-radius:14px;padding:12px;text-align:center;cursor:pointer}
+  .btn-shop{background:linear-gradient(135deg,#d97706,#facc15);color:#0f172a}
+  #garageGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:360px;margin-bottom:12px}
+  .car-card{background:#1e293b;border:2px solid #334155;border-radius:12px;padding:8px;text-align:center;cursor:pointer}
   .car-card.active{border-color:#38bdf8;background:#0f172a}
-  .car-preview{width:36px;height:56px;margin:0 auto 8px;border-radius:6px}
-  .car-name{font-size:14px;font-weight:bold;margin-bottom:4px}
-  .car-price{font-size:12px;color:#facc15;font-weight:bold}
+  .car-preview{width:26px;height:40px;margin:0 auto 4px;border-radius:5px}
+  .car-name{font-size:12px;font-weight:bold}
+  .car-price{font-size:11px;color:#facc15;font-weight:bold;margin-top:2px}
+  #upgBox{width:100%;max-width:360px;background:#1e293b;border-radius:12px;padding:9px;margin-bottom:10px;border:1px solid #334155}
+  .upg-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #334155;font-size:12px}
+  .upg-row:last-child{border-bottom:none}
+  .upg-btn{padding:5px 11px;font-size:11px;border-radius:10px;background:#10b981}
 </style>
 </head>
 <body>
 
 <div id="ui">
   <div class="pill">🏁 <span id="distEl">0</span> м</div>
+  <div class="pill" id="zoneEl" style="color:#38bdf8">🌆 НЕОН</div>
+  <div class="pill" id="comboEl" style="color:#f43f5e">🔥 x1</div>
   <div class="pill" style="border-color:rgba(250,204,21,.5);color:#facc15">💰 $<span id="moneyEl">0</span></div>
   <div class="pill" id="sndBtn">🔊</div>
 </div>
@@ -41,21 +50,39 @@
   <div id="tagNitro" class="ptag" style="background:#10b981">⚡ НИТРО</div>
   <div id="tagMag" class="ptag" style="background:#f59e0b">🧲 МАГНИТ</div>
   <div id="tagShield" class="ptag" style="background:#3b82f6">🛡️ КАЛКАН</div>
+  <div id="tagPolice" class="ptag" style="background:#ef4444">🚓 ПОЛИЦИЯ!</div>
 </div>
 
+<div id="fireBtn">🔥 АТУУ</div>
+
 <div id="menuScreen" class="screen">
-  <h1 id="menuTitle">KOLOKO CYBER RACE</h1>
-  <p id="menuDesc">Экрандын сол же оң жагын басып унааны башкар. Акча чогулт жана жаңы унааларды ач!</p>
-  <div style="margin-bottom:15px;font-size:14px;color:#cbd5e1">🏆 Рекорд: <b id="hiEl">0</b> м</div>
+  <h1 id="menuTitle">KOLOKO CYBER RACE 3.0</h1>
+  <p id="menuDesc">Сол же оң жакты басып унааны башкар. Лазер менен душмандарды жардыр жана полициядан кач!</p>
+  <div class="quest-box" id="questBox">🎯 Миссия жүктөлүүдө...</div>
+  <div style="margin-bottom:12px;font-size:13px;color:#cbd5e1">🏆 Рекорд: <b id="hiEl">0</b> м</div>
   <div class="btn-row">
     <button id="playBtn">ЖАРЫШ</button>
-    <button id="openGarageBtn" class="btn-shop">🏎️ ГАРАЖ</button>
+    <button id="openGarageBtn" class="btn-shop">🏎️ ГАРАЖ & КУРАЛ</button>
   </div>
 </div>
 
 <div id="garageScreen" class="screen" style="display:none">
-  <h1 style="color:#facc15">🏎️ КИБЕР ГАРАЖ</h1>
-  <p>Баланс: <b style="color:#facc15">$<span id="garageMoney">0</span></b></p>
+  <h1 style="color:#facc15;font-size:20px">🏎️ ГАРАЖ, ТЮНИНГ & КУРАЛ</h1>
+  <p style="margin-bottom:6px">Баланс: <b style="color:#facc15">$<span id="garageMoney">0</span></b></p>
+  <div id="upgBox">
+    <div class="upg-row">
+      <span>🚀 Лазердик пушка (Lvl <b id="lvlGun">0</b>/3)</span>
+      <button class="upg-btn" id="btnUpgGun">$150</button>
+    </div>
+    <div class="upg-row">
+      <span>⚡ Нитро убактысы (Lvl <b id="lvlNitro">1</b>/5)</span>
+      <button class="upg-btn" id="btnUpgNitro">$100</button>
+    </div>
+    <div class="upg-row">
+      <span>🧲 Магнит күчү (Lvl <b id="lvlMag">1</b>/5)</span>
+      <button class="upg-btn" id="btnUpgMag">$100</button>
+    </div>
+  </div>
   <div id="garageGrid"></div>
   <button id="closeGarageBtn">АРТКА</button>
 </div>
@@ -68,7 +95,7 @@ if (tg) { tg.ready(); tg.expand(); }
 
 let soundOn = true;
 let audioCtx = null;
-function playTone(freq, type, duration, vol = 0.12) {
+function playTone(freq, type, duration, vol = 0.1) {
   if (!soundOn) return;
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -85,11 +112,10 @@ function playTone(freq, type, duration, vol = 0.12) {
   } catch (e) {}
 }
 
-const sndBtn = document.getElementById('sndBtn');
-sndBtn.addEventListener('click', () => {
+document.getElementById('sndBtn').onclick = function() {
   soundOn = !soundOn;
-  sndBtn.textContent = soundOn ? '🔊' : '🔇';
-});
+  this.textContent = soundOn ? '🔊' : '🔇';
+};
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
@@ -102,31 +128,109 @@ window.addEventListener('resize', resize);
 resize();
 
 const CARS = [
-  { id: 0, name: 'Neon Viper', color: '#38bdf8', accent: '#0284c7', speed: 1.0, price: 0 },
-  { id: 1, name: 'Gold Phantom', color: '#facc15', accent: '#b45309', speed: 1.15, price: 150 },
-  { id: 2, name: 'Crimson Fury', color: '#f43f5e', accent: '#9f1239', speed: 1.3, price: 400 },
-  { id: 3, name: 'Cyber Ghost', color: '#a855f7', accent: '#581c87', speed: 1.5, price: 900 }
+  { id: 0, name: 'Neon Viper', color: '#38bdf8', speed: 1.0, price: 0 },
+  { id: 1, name: 'Gold Phantom', color: '#facc15', speed: 1.15, price: 150 },
+  { id: 2, name: 'Crimson Fury', color: '#f43f5e', speed: 1.3, price: 400 },
+  { id: 3, name: 'Cyber Ghost', color: '#a855f7', speed: 1.45, price: 900 },
+  { id: 4, name: 'Emerald Beast', color: '#10b981', speed: 1.6, price: 1500 },
+  { id: 5, name: 'Omega Titan', color: '#f97316', speed: 1.8, price: 2500 }
 ];
 
 let money = Number(localStorage.getItem('krace_money') || 0);
 let highScore = Number(localStorage.getItem('krace_hi') || 0);
 let ownedCars = JSON.parse(localStorage.getItem('krace_owned') || '[0]');
 let selectedCar = Number(localStorage.getItem('krace_sel') || 0);
+let nitroLvl = Number(localStorage.getItem('krace_nitro_lvl') || 1);
+let magLvl = Number(localStorage.getItem('krace_mag_lvl') || 1);
+let gunLvl = Number(localStorage.getItem('krace_gun_lvl') || 0);
+let questIdx = Number(localStorage.getItem('krace_q_idx') || 0);
+let questProg = Number(localStorage.getItem('krace_q_prog') || 0);
+
+const QUESTS = [
+  { text: '600 м аралыкты басып өт', target: 600, type: 'dist', reward: 150 },
+  { text: '20 монета же акча чогулт', target: 20, type: 'coins', reward: 200 },
+  { text: '5 унааны лазер менен жардыр', target: 5, type: 'kills', reward: 300 },
+  { text: '1500 м аралыкка жет', target: 1500, type: 'dist', reward: 500 }
+];
 
 const distEl = document.getElementById('distEl');
 const moneyEl = document.getElementById('moneyEl');
 const hiEl = document.getElementById('hiEl');
+const zoneEl = document.getElementById('zoneEl');
+const comboEl = document.getElementById('comboEl');
 const menuScreen = document.getElementById('menuScreen');
 const garageScreen = document.getElementById('garageScreen');
-const menuTitle = document.getElementById('menuTitle');
-const menuDesc = document.getElementById('menuDesc');
+
+function updateQuestUI() {
+  const q = QUESTS[questIdx % QUESTS.length];
+  document.getElementById('questBox').innerHTML = `🎯 <b>Миссия:</b> ${q.text}<br><span style="color:#facc15">Прогресс: ${Math.min(q.target, Math.floor(questProg))} / ${q.target} (Сыйлык: $${q.reward})</span>`;
+}
+
+function addQuestProgress(type, amount) {
+  const q = QUESTS[questIdx % QUESTS.length];
+  if (q.type === type) {
+    questProg += amount;
+    if (questProg >= q.target) {
+      money += q.reward;
+      questIdx++;
+      questProg = 0;
+      localStorage.setItem('krace_money', money);
+      localStorage.setItem('krace_q_idx', questIdx);
+      playTone(950, 'triangle', 0.4);
+    }
+    localStorage.setItem('krace_q_prog', questProg);
+    updateQuestUI();
+  }
+}
 
 function updateUI() {
   moneyEl.textContent = money;
   hiEl.textContent = highScore;
   document.getElementById('garageMoney').textContent = money;
+  document.getElementById('lvlGun').textContent = gunLvl;
+  document.getElementById('lvlNitro').textContent = nitroLvl;
+  document.getElementById('lvlMag').textContent = magLvl;
+  document.getElementById('btnUpgGun').textContent = gunLvl >= 3 ? 'MAX' : '$' + ((gunLvl + 1) * 150);
+  document.getElementById('btnUpgNitro').textContent = nitroLvl >= 5 ? 'MAX' : '$' + (nitroLvl * 100);
+  document.getElementById('btnUpgMag').textContent = magLvl >= 5 ? 'MAX' : '$' + (magLvl * 100);
+  updateQuestUI();
 }
 updateUI();
+document.getElementById('btnUpgGun').onclick = () => {
+  const cost = (gunLvl + 1) * 150;
+  if (gunLvl < 3 && money >= cost) {
+    money -= cost;
+    gunLvl++;
+    localStorage.setItem('krace_money', money);
+    localStorage.setItem('krace_gun_lvl', gunLvl);
+    playTone(820, 'triangle', 0.25);
+    updateUI();
+  }
+};
+
+document.getElementById('btnUpgNitro').onclick = () => {
+  const cost = nitroLvl * 100;
+  if (nitroLvl < 5 && money >= cost) {
+    money -= cost;
+    nitroLvl++;
+    localStorage.setItem('krace_money', money);
+    localStorage.setItem('krace_nitro_lvl', nitroLvl);
+    playTone(750, 'triangle', 0.25);
+    updateUI();
+  }
+};
+
+document.getElementById('btnUpgMag').onclick = () => {
+  const cost = magLvl * 100;
+  if (magLvl < 5 && money >= cost) {
+    money -= cost;
+    magLvl++;
+    localStorage.setItem('krace_money', money);
+    localStorage.setItem('krace_mag_lvl', magLvl);
+    playTone(750, 'triangle', 0.25);
+    updateUI();
+  }
+};
 
 function renderGarage() {
   const grid = document.getElementById('garageGrid');
@@ -137,9 +241,9 @@ function renderGarage() {
     const card = document.createElement('div');
     card.className = 'car-card' + (active ? ' active' : '');
     card.innerHTML = `
-      <div class="car-preview" style="background:${car.color};box-shadow:0 0 12px ${car.color}"></div>
+      <div class="car-preview" style="background:${car.color};box-shadow:0 0 10px ${car.color}"></div>
       <div class="car-name">${car.name}</div>
-      <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Ылдамдык: x${car.speed}</div>
+      <div style="font-size:10px;color:#94a3b8">Ылдамдык: x${car.speed}</div>
       <div class="car-price">${active ? '✅ ТАНДАЛГАН' : (owned ? 'ТАНДОО' : '💰 $' + car.price)}</div>
     `;
     card.onclick = () => {
@@ -154,7 +258,7 @@ function renderGarage() {
         localStorage.setItem('krace_money', money);
         localStorage.setItem('krace_owned', JSON.stringify(ownedCars));
         localStorage.setItem('krace_sel', selectedCar);
-        playTone(750, 'triangle', 0.3);
+        playTone(800, 'triangle', 0.3);
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       } else {
         playTone(150, 'sawtooth', 0.2);
@@ -170,6 +274,7 @@ function renderGarage() {
 document.getElementById('openGarageBtn').onclick = () => {
   menuScreen.style.display = 'none';
   garageScreen.style.display = 'flex';
+  updateUI();
   renderGarage();
 };
 document.getElementById('closeGarageBtn').onclick = () => {
@@ -179,8 +284,10 @@ document.getElementById('closeGarageBtn').onclick = () => {
 
 const LANES = 4;
 let playing = false;
-let player, enemies, pickups, particles, distance, baseSpeed, frame;
-let nitroTimer = 0, magTimer = 0, hasShield = false;
+let player, enemies, pickups, lasers, particles, distance, baseSpeed, frame;
+let nitroTimer = 0, magTimer = 0, hasShield = false, gunCooldown = 0;
+let combo = 1, comboTimer = 0;
+let policeActive = false, policeTimer = 0, nextPoliceDist = 400, policeCar = null;
 
 function getLaneX(lane) {
   const roadW = Math.min(W * 0.88, 380);
@@ -197,20 +304,42 @@ function initGame() {
   nitroTimer = 0;
   magTimer = 0;
   hasShield = false;
+  gunCooldown = 0;
+  combo = 1;
+  comboTimer = 0;
+  policeActive = false;
+  policeTimer = 0;
+  nextPoliceDist = 400;
+  policeCar = null;
 
   player = {
     lane: 1,
     x: getLaneX(1),
-    y: H - 130,
+    y: H - 140,
     w: 38,
     h: 64,
-    color: carData.color,
-    accent: carData.accent
+    color: carData.color
   };
   enemies = [];
   pickups = [];
+  lasers = [];
   particles = [];
+
+  document.getElementById('fireBtn').style.display = gunLvl > 0 ? 'flex' : 'none';
 }
+
+function fireLaser() {
+  if (!playing || gunLvl <= 0 || gunCooldown > 0) return;
+  gunCooldown = Math.max(15, 45 - gunLvl * 10);
+  lasers.push({ x: player.x, y: player.y - 30 });
+  playTone(900, 'sawtooth', 0.14, 0.12);
+  if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+}
+
+document.getElementById('fireBtn').addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  fireLaser();
+});
 
 function moveLane(dir) {
   if (!playing) return;
@@ -223,7 +352,7 @@ function moveLane(dir) {
 }
 
 window.addEventListener('pointerdown', (e) => {
-  if (!playing || e.target.id === 'sndBtn') return;
+  if (!playing || e.target.id === 'sndBtn' || e.target.id === 'fireBtn') return;
   if (e.clientX < W / 2) moveLane(-1);
   else moveLane(1);
 });
@@ -231,6 +360,7 @@ window.addEventListener('pointerdown', (e) => {
 window.addEventListener('keydown', (e) => {
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
   if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+  if (e.code === 'Space') fireLaser();
 });
 
 document.getElementById('playBtn').onclick = () => {
@@ -242,7 +372,7 @@ document.getElementById('playBtn').onclick = () => {
 };
 
 function spawnEntities() {
-  if (frame % Math.max(24, Math.floor(55 - distance * 0.015)) === 0) {
+  if (frame % Math.max(22, Math.floor(52 - distance * 0.015)) === 0) {
     const lane = Math.floor(Math.random() * LANES);
     const colors = ['#ef4444', '#f97316', '#64748b', '#ec4899'];
     enemies.push({
@@ -256,21 +386,16 @@ function spawnEntities() {
     });
   }
 
-  if (frame % 28 === 0) {
+  if (frame % 26 === 0) {
     const lane = Math.floor(Math.random() * LANES);
     const r = Math.random();
     let type = 'coin';
-    if (r < 0.15) type = 'cash';
-    else if (r < 0.22) type = 'nitro';
-    else if (r < 0.28) type = 'magnet';
-    else if (r < 0.34) type = 'shield';
-    pickups.push({
-      lane,
-      x: getLaneX(lane),
-      y: -40,
-      r: 14,
-      type
-    });
+    if (r < 0.16) type = 'cash';
+    else if (r < 0.23) type = 'nitro';
+    else if (r < 0.29) type = 'magnet';
+    else if (r < 0.35) type = 'shield';
+
+    pickups.push({ lane, x: getLaneX(lane), y: -40, type });
   }
 }
 
@@ -288,11 +413,16 @@ function addSparks(x, y, color, count = 12) {
 
 function update() {
   frame++;
+  if (gunCooldown > 0) gunCooldown--;
+  if (comboTimer > 0) comboTimer--;
+  else combo = 1;
+  comboEl.textContent = '🔥 x' + combo;
+
   let spd = baseSpeed + distance * 0.002;
 
   if (nitroTimer > 0) {
     nitroTimer--;
-    spd *= 1.8;
+    spd *= 1.85;
     document.getElementById('tagNitro').style.display = 'block';
     if (frame % 2 === 0) addSparks(player.x, player.y + player.h / 2, '#10b981', 2);
   } else {
@@ -303,39 +433,104 @@ function update() {
   if (magTimer > 0) magTimer--;
   document.getElementById('tagShield').style.display = hasShield ? 'block' : 'none';
 
-  if (frame % 8 === 0) playTone(nitroTimer > 0 ? 140 : 75, 'sawtooth', 0.09, 0.03);
+  if (frame % 8 === 0) playTone(nitroTimer > 0 ? 145 : 75, 'sawtooth', 0.09, 0.03);
 
-  distance += spd * 0.08;
+  const stepDist = spd * 0.08;
+  distance += stepDist;
   distEl.textContent = Math.floor(distance);
+  addQuestProgress('dist', stepDist);
+
+  if (distance < 500) { zoneEl.textContent = '🌆 НЕОН'; zoneEl.style.color = '#38bdf8'; }
+  else if (distance < 1000) { zoneEl.textContent = '🏜️ ЧӨЛ'; zoneEl.style.color = '#fb923c'; }
+  else { zoneEl.textContent = '👑 АЛТЫН ТҮН'; zoneEl.style.color = '#facc15'; }
+
+  if (!policeActive && distance >= nextPoliceDist) {
+    policeActive = true;
+    policeTimer = 300;
+    nextPoliceDist += 550;
+    policeCar = { x: player.x, y: H + 60, lane: player.lane };
+  }
+
+  if (policeActive) {
+    policeTimer--;
+    document.getElementById('tagPolice').style.display = 'block';
+    if (frame % 15 === 0) playTone(frame % 30 === 0 ? 780 : 620, 'square', 0.14, 0.07);
+    if (frame % 35 === 0) policeCar.lane = player.lane;
+    const targetPX = getLaneX(policeCar.lane);
+    policeCar.x += (targetPX - policeCar.x) * 0.08;
+    const targetPY = nitroTimer > 0 ? H + 40 : H - 55;
+    policeCar.y += (targetPY - policeCar.y) * 0.06;
+
+    if (policeTimer <= 0) {
+      policeActive = false;
+      document.getElementById('tagPolice').style.display = 'none';
+      money += 100;
+      localStorage.setItem('krace_money', money);
+      updateUI();
+      playTone(950, 'triangle', 0.35);
+      addSparks(player.x, player.y, '#4ade80', 25);
+    }
+  } else {
+    document.getElementById('tagPolice').style.display = 'none';
+  }
 
   const targetX = getLaneX(player.lane);
   player.x += (targetX - player.x) * 0.22;
 
   spawnEntities();
 
+  // Лазерлер
+  for (let i = lasers.length - 1; i >= 0; i--) {
+    const l = lasers[i];
+    l.y -= 18;
+    let hit = false;
+    for (let j = enemies.length - 1; j >= 0; j--) {
+      const e = enemies[j];
+      if (Math.abs(l.x - e.x) < 26 && Math.abs(l.y - e.y) < 40) {
+        addSparks(e.x, e.y, '#ef4444', 22);
+        playTone(180, 'square', 0.25);
+        money += 15;
+        localStorage.setItem('krace_money', money);
+        addQuestProgress('kills', 1);
+        updateUI();
+        enemies.splice(j, 1);
+        hit = true;
+        break;
+      }
+    }
+    if (hit || l.y < -20) lasers.splice(i, 1);
+  }
+
   for (let i = pickups.length - 1; i >= 0; i--) {
     const p = pickups[i];
     p.y += spd;
 
     if (magTimer > 0 && (p.type === 'coin' || p.type === 'cash')) {
-      p.x += (player.x - p.x) * 0.15;
-      p.y += (player.y - p.y) * 0.15;
+      const pull = 0.14 + magLvl * 0.03;
+      p.x += (player.x - p.x) * pull;
+      p.y += (player.y - p.y) * pull;
     }
 
-    if (Math.hypot(player.x - p.x, player.y - p.y) < 42) {
+    if (Math.hypot(player.x - p.x, player.y - p.y) < 44) {
       if (p.type === 'coin') {
-        money += 5;
+        combo = Math.min(5, combo + 1);
+        comboTimer = 140;
+        money += 5 * combo;
+        addQuestProgress('coins', 1);
         playTone(880, 'sine', 0.12);
         addSparks(p.x, p.y, '#facc15', 8);
       } else if (p.type === 'cash') {
-        money += 25;
+        combo = Math.min(5, combo + 1);
+        comboTimer = 140;
+        money += 25 * combo;
+        addQuestProgress('coins', 1);
         playTone(1100, 'triangle', 0.2);
         addSparks(p.x, p.y, '#4ade80', 14);
       } else if (p.type === 'nitro') {
-        nitroTimer = 140;
+        nitroTimer = 110 + nitroLvl * 30;
         playTone(600, 'sawtooth', 0.35);
       } else if (p.type === 'magnet') {
-        magTimer = 260;
+        magTimer = 220 + magLvl * 50;
         playTone(500, 'sine', 0.3);
       } else if (p.type === 'shield') {
         hasShield = true;
@@ -356,7 +551,7 @@ function update() {
 
     if (Math.abs(player.x - e.x) < 32 && Math.abs(player.y - e.y) < 56) {
       if (nitroTimer > 0) {
-        money += 10;
+        money += 15;
         localStorage.setItem('krace_money', money);
         updateUI();
         addSparks(e.x, e.y, '#f97316', 20);
@@ -371,6 +566,7 @@ function update() {
         continue;
       } else {
         playing = false;
+        document.getElementById('fireBtn').style.display = 'none';
         playTone(110, 'sawtooth', 0.5, 0.25);
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
         const finalDist = Math.floor(distance);
@@ -379,8 +575,8 @@ function update() {
           localStorage.setItem('krace_hi', highScore);
         }
         updateUI();
-        menuTitle.textContent = 'КЫРСЫК БОЛДУ!';
-        menuDesc.innerHTML = `Басып өткөн жол: <b>${finalDist} м</b><br>Баланс: <b>$${money}</b>`;
+        document.getElementById('menuTitle').textContent = 'КЫРСЫК БОЛДУ!';
+        document.getElementById('menuDesc').innerHTML = `Басып өткөн жол: <b>${finalDist} м</b><br>Баланс: <b>$${money}</b>`;
         document.getElementById('playBtn').textContent = 'КАЙРА ОЙНОО';
         menuScreen.style.display = 'flex';
         return;
@@ -398,7 +594,7 @@ function update() {
   }
 }
 
-function drawCar(x, y, w, h, color, accent, isPlayer = false) {
+function drawCar(x, y, w, h, color, isPlayer = false, isPolice = false) {
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = color;
@@ -408,12 +604,19 @@ function drawCar(x, y, w, h, color, accent, isPlayer = false) {
   ctx.fill();
 
   ctx.fillStyle = '#0f172a';
-  ctx.fillRect(-w / 2 + 5, isPlayer ? -h / 2 + 12 : 4, w - 10, 14);
+  ctx.fillRect(-w / 2 + 5, isPlayer || isPolice ? -h / 2 + 12 : 4, w - 10, 14);
 
-  ctx.fillStyle = isPlayer ? '#fef08a' : '#ef4444';
-  const lightY = isPlayer ? -h / 2 + 2 : h / 2 - 5;
-  ctx.fillRect(-w / 2 + 4, lightY, 7, 4);
-  ctx.fillRect(w / 2 - 11, lightY, 7, 4);
+  if (isPolice) {
+    ctx.fillStyle = frame % 12 < 6 ? '#ef4444' : '#3b82f6';
+    ctx.fillRect(-w / 2 + 4, -4, w / 2 - 4, 6);
+    ctx.fillStyle = frame % 12 < 6 ? '#3b82f6' : '#ef4444';
+    ctx.fillRect(0, -4, w / 2 - 4, 6);
+  } else {
+    ctx.fillStyle = isPlayer ? '#fef08a' : '#ef4444';
+    const lightY = isPlayer ? -h / 2 + 2 : h / 2 - 5;
+    ctx.fillRect(-w / 2 + 4, lightY, 7, 4);
+    ctx.fillRect(w / 2 - 11, lightY, 7, 4);
+  }
 
   if (isPlayer && hasShield) {
     ctx.strokeStyle = '#38bdf8';
@@ -426,16 +629,23 @@ function drawCar(x, y, w, h, color, accent, isPlayer = false) {
 }
 
 function draw() {
-  ctx.fillStyle = '#090d16';
+  let bgCol = '#090d16', roadCol = '#1e293b', edgeCol = '#38bdf8';
+  if (distance >= 500 && distance < 1000) {
+    bgCol = '#271409'; roadCol = '#3b2314'; edgeCol = '#fb923c';
+  } else if (distance >= 1000) {
+    bgCol = '#1a1608'; roadCol = '#292312'; edgeCol = '#facc15';
+  }
+
+  ctx.fillStyle = bgCol;
   ctx.fillRect(0, 0, W, H);
 
   const roadW = Math.min(W * 0.88, 380);
   const roadX = (W - roadW) / 2;
 
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = roadCol;
   ctx.fillRect(roadX, 0, roadW, H);
 
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = edgeCol;
   ctx.fillRect(roadX - 4, 0, 4, H);
   ctx.fillRect(roadX + roadW, 0, 4, H);
 
@@ -451,6 +661,11 @@ function draw() {
     ctx.stroke();
   }
   ctx.setLineDash([]);
+
+  ctx.fillStyle = '#ef4444';
+  for (const l of lasers) {
+    ctx.fillRect(l.x - 3, l.y - 16, 6, 32);
+  }
 
   ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'center';
@@ -470,9 +685,11 @@ function draw() {
     }
   }
 
-  for (const e of enemies) drawCar(e.x, e.y, e.w, e.h, e.color, '#000', false);
-
-  drawCar(player.x, player.y, player.w, player.h, player.color, player.accent, true);
+  for (const e of enemies) drawCar(e.x, e.y, e.w, e.h, e.color, false, false);
+  drawCar(player.x, player.y, player.w, player.h, player.color, true, false);
+  if (policeActive && policeCar) {
+    drawCar(policeCar.x, policeCar.y, 38, 64, '#1e293b', false, true);
+  }
 
   for (const pt of particles) {
     ctx.fillStyle = pt.color;
@@ -491,4 +708,3 @@ function loop() {
 </script>
 </body>
 </html>
-
