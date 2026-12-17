@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>KOLOKO Cyber Race</title>
+<script src="https://telegram.org"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+  body{overflow:hidden;background:#090d16;font-family:sans-serif;touch-action:manipulation;color:#fff}
+  canvas{display:block;width:100vw;height:100vh}
+  #ui{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:bold;pointer-events:none;z-index:10}
+  .pill{background:rgba(15,23,42,.85);padding:7px 12px;border-radius:12px;border:1px solid rgba(56,189,248,.4);display:flex;align-items:center;gap:5px}
+  #sndBtn{pointer-events:auto;cursor:pointer;font-size:18px;padding:6px 10px}
+  #powerups{position:absolute;top:56px;left:12px;display:flex;gap:6px;pointer-events:none;z-index:10}
+  .ptag{padding:4px 9px;border-radius:8px;font-size:12px;font-weight:bold;display:none}
+  .screen{position:absolute;inset:0;background:rgba(9,13,22,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:20;text-align:center;padding:20px}
+  h1{font-size:30px;color:#38bdf8;margin-bottom:8px;text-shadow:0 0 15px rgba(56,189,248,.6)}
+  p{font-size:14px;color:#94a3b8;margin-bottom:18px;max-width:320px;line-height:1.4}
+  .btn-row{display:flex;gap:12px;margin-top:10px}
+  button{background:linear-gradient(135deg,#0284c7,#38bdf8);color:#fff;border:none;padding:13px 28px;font-size:17px;font-weight:bold;border-radius:25px;cursor:pointer;box-shadow:0 4px 15px rgba(56,189,248,.35)}
+  button:active{transform:scale(.96)}
+  .btn-shop{background:linear-gradient(135deg,#d97706,#facc15);color:#0f172a;box-shadow:0 4px 15px rgba(250,204,21,.35)}
+  #garageGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:350px;margin-bottom:18px}
+  .car-card{background:#1e293b;border:2px solid #334155;border-radius:14px;padding:12px;text-align:center;cursor:pointer}
+  .car-card.active{border-color:#38bdf8;background:#0f172a}
+  .car-preview{width:36px;height:56px;margin:0 auto 8px;border-radius:6px}
+  .car-name{font-size:14px;font-weight:bold;margin-bottom:4px}
+  .car-price{font-size:12px;color:#facc15;font-weight:bold}
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <div class="pill">🏁 <span id="distEl">0</span> м</div>
+  <div class="pill" style="border-color:rgba(250,204,21,.5);color:#facc15">💰 $<span id="moneyEl">0</span></div>
+  <div class="pill" id="sndBtn">🔊</div>
+</div>
+
+<div id="powerups">
+  <div id="tagNitro" class="ptag" style="background:#10b981">⚡ НИТРО</div>
+  <div id="tagMag" class="ptag" style="background:#f59e0b">🧲 МАГНИТ</div>
+  <div id="tagShield" class="ptag" style="background:#3b82f6">🛡️ КАЛКАН</div>
+</div>
+
+<div id="menuScreen" class="screen">
+  <h1 id="menuTitle">KOLOKO CYBER RACE</h1>
+  <p id="menuDesc">Экрандын сол же оң жагын басып унааны башкар. Акча чогулт жана жаңы унааларды ач!</p>
+  <div style="margin-bottom:15px;font-size:14px;color:#cbd5e1">🏆 Рекорд: <b id="hiEl">0</b> м</div>
+  <div class="btn-row">
+    <button id="playBtn">ЖАРЫШ</button>
+    <button id="openGarageBtn" class="btn-shop">🏎️ ГАРАЖ</button>
+  </div>
+</div>
+
+<div id="garageScreen" class="screen" style="display:none">
+  <h1 style="color:#facc15">🏎️ КИБЕР ГАРАЖ</h1>
+  <p>Баланс: <b style="color:#facc15">$<span id="garageMoney">0</span></b></p>
+  <div id="garageGrid"></div>
+  <button id="closeGarageBtn">АРТКА</button>
+</div>
+
+<canvas id="c"></canvas>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+let soundOn = true;
+let audioCtx = null;
+function playTone(freq, type, duration, vol = 0.12) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+const sndBtn = document.getElementById('sndBtn');
+sndBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  sndBtn.textContent = soundOn ? '🔊' : '🔇';
+});
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const CARS = [
+  { id: 0, name: 'Neon Viper', color: '#38bdf8', accent: '#0284c7', speed: 1.0, price: 0 },
+  { id: 1, name: 'Gold Phantom', color: '#facc15', accent: '#b45309', speed: 1.15, price: 150 },
+  { id: 2, name: 'Crimson Fury', color: '#f43f5e', accent: '#9f1239', speed: 1.3, price: 400 },
+  { id: 3, name: 'Cyber Ghost', color: '#a855f7', accent: '#581c87', speed: 1.5, price: 900 }
+];
+
+let money = Number(localStorage.getItem('krace_money') || 0);
+let highScore = Number(localStorage.getItem('krace_hi') || 0);
+let ownedCars = JSON.parse(localStorage.getItem('krace_owned') || '[0]');
+let selectedCar = Number(localStorage.getItem('krace_sel') || 0);
+
+const distEl = document.getElementById('distEl');
+const moneyEl = document.getElementById('moneyEl');
+const hiEl = document.getElementById('hiEl');
+const menuScreen = document.getElementById('menuScreen');
+const garageScreen = document.getElementById('garageScreen');
+const menuTitle = document.getElementById('menuTitle');
+const menuDesc = document.getElementById('menuDesc');
+
+function updateUI() {
+  moneyEl.textContent = money;
+  hiEl.textContent = highScore;
+  document.getElementById('garageMoney').textContent = money;
+}
+updateUI();
+
+function renderGarage() {
+  const grid = document.getElementById('garageGrid');
+  grid.innerHTML = '';
+  CARS.forEach(car => {
+    const owned = ownedCars.includes(car.id);
+    const active = selectedCar === car.id;
+    const card = document.createElement('div');
+    card.className = 'car-card' + (active ? ' active' : '');
+    card.innerHTML = `
+      <div class="car-preview" style="background:${car.color};box-shadow:0 0 12px ${car.color}"></div>
+      <div class="car-name">${car.name}</div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Ылдамдык: x${car.speed}</div>
+      <div class="car-price">${active ? '✅ ТАНДАЛГАН' : (owned ? 'ТАНДОО' : '💰 $' + car.price)}</div>
+    `;
+    card.onclick = () => {
+      if (owned) {
+        selectedCar = car.id;
+        localStorage.setItem('krace_sel', selectedCar);
+        playTone(520, 'sine', 0.15);
+      } else if (money >= car.price) {
+        money -= car.price;
+        ownedCars.push(car.id);
+        selectedCar = car.id;
+        localStorage.setItem('krace_money', money);
+        localStorage.setItem('krace_owned', JSON.stringify(ownedCars));
+        localStorage.setItem('krace_sel', selectedCar);
+        playTone(750, 'triangle', 0.3);
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      } else {
+        playTone(150, 'sawtooth', 0.2);
+        return;
+      }
+      updateUI();
+      renderGarage();
+    };
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById('openGarageBtn').onclick = () => {
+  menuScreen.style.display = 'none';
+  garageScreen.style.display = 'flex';
+  renderGarage();
+};
+document.getElementById('closeGarageBtn').onclick = () => {
+  garageScreen.style.display = 'none';
+  menuScreen.style.display = 'flex';
+};
+
+const LANES = 4;
+let playing = false;
+let player, enemies, pickups, particles, distance, baseSpeed, frame;
+let nitroTimer = 0, magTimer = 0, hasShield = false;
+
+function getLaneX(lane) {
+  const roadW = Math.min(W * 0.88, 380);
+  const roadX = (W - roadW) / 2;
+  const laneW = roadW / LANES;
+  return roadX + laneW * lane + laneW / 2;
+}
+
+function initGame() {
+  const carData = CARS[selectedCar];
+  baseSpeed = 6.5 * carData.speed;
+  distance = 0;
+  frame = 0;
+  nitroTimer = 0;
+  magTimer = 0;
+  hasShield = false;
+
+  player = {
+    lane: 1,
+    x: getLaneX(1),
+    y: H - 130,
+    w: 38,
+    h: 64,
+    color: carData.color,
+    accent: carData.accent
+  };
+  enemies = [];
+  pickups = [];
+  particles = [];
+}
+
+function moveLane(dir) {
+  if (!playing) return;
+  const next = player.lane + dir;
+  if (next >= 0 && next < LANES) {
+    player.lane = next;
+    playTone(280, 'sine', 0.08, 0.08);
+    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+  }
+}
+
+window.addEventListener('pointerdown', (e) => {
+  if (!playing || e.target.id === 'sndBtn') return;
+  if (e.clientX < W / 2) moveLane(-1);
+  else moveLane(1);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLane(-1);
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') moveLane(1);
+});
+
+document.getElementById('playBtn').onclick = () => {
+  menuScreen.style.display = 'none';
+  initGame();
+  playing = true;
+  playTone(440, 'triangle', 0.25);
+  loop();
+};
+
+function spawnEntities() {
+  if (frame % Math.max(24, Math.floor(55 - distance * 0.015)) === 0) {
+    const lane = Math.floor(Math.random() * LANES);
+    const colors = ['#ef4444', '#f97316', '#64748b', '#ec4899'];
+    enemies.push({
+      lane,
+      x: getLaneX(lane),
+      y: -80,
+      w: 38,
+      h: 64,
+      speed: baseSpeed * (0.45 + Math.random() * 0.25),
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+
+  if (frame % 28 === 0) {
+    const lane = Math.floor(Math.random() * LANES);
+    const r = Math.random();
+    let type = 'coin';
+    if (r < 0.15) type = 'cash';
+    else if (r < 0.22) type = 'nitro';
+    else if (r < 0.28) type = 'magnet';
+    else if (r < 0.34) type = 'shield';
+    pickups.push({
+      lane,
+      x: getLaneX(lane),
+      y: -40,
+      r: 14,
+      type
+    });
+  }
+}
+
+function addSparks(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 8,
+      vy: (Math.random() - 0.5) * 8,
+      life: 25,
+      color
+    });
+  }
+}
+
+function update() {
+  frame++;
+  let spd = baseSpeed + distance * 0.002;
+
+  if (nitroTimer > 0) {
+    nitroTimer--;
+    spd *= 1.8;
+    document.getElementById('tagNitro').style.display = 'block';
+    if (frame % 2 === 0) addSparks(player.x, player.y + player.h / 2, '#10b981', 2);
+  } else {
+    document.getElementById('tagNitro').style.display = 'none';
+  }
+
+  document.getElementById('tagMag').style.display = magTimer > 0 ? 'block' : 'none';
+  if (magTimer > 0) magTimer--;
+  document.getElementById('tagShield').style.display = hasShield ? 'block' : 'none';
+
+  if (frame % 8 === 0) playTone(nitroTimer > 0 ? 140 : 75, 'sawtooth', 0.09, 0.03);
+
+  distance += spd * 0.08;
+  distEl.textContent = Math.floor(distance);
+
+  const targetX = getLaneX(player.lane);
+  player.x += (targetX - player.x) * 0.22;
+
+  spawnEntities();
+
+  for (let i = pickups.length - 1; i >= 0; i--) {
+    const p = pickups[i];
+    p.y += spd;
+
+    if (magTimer > 0 && (p.type === 'coin' || p.type === 'cash')) {
+      p.x += (player.x - p.x) * 0.15;
+      p.y += (player.y - p.y) * 0.15;
+    }
+
+    if (Math.hypot(player.x - p.x, player.y - p.y) < 42) {
+      if (p.type === 'coin') {
+        money += 5;
+        playTone(880, 'sine', 0.12);
+        addSparks(p.x, p.y, '#facc15', 8);
+      } else if (p.type === 'cash') {
+        money += 25;
+        playTone(1100, 'triangle', 0.2);
+        addSparks(p.x, p.y, '#4ade80', 14);
+      } else if (p.type === 'nitro') {
+        nitroTimer = 140;
+        playTone(600, 'sawtooth', 0.35);
+      } else if (p.type === 'magnet') {
+        magTimer = 260;
+        playTone(500, 'sine', 0.3);
+      } else if (p.type === 'shield') {
+        hasShield = true;
+        playTone(650, 'triangle', 0.25);
+      }
+      localStorage.setItem('krace_money', money);
+      updateUI();
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+      pickups.splice(i, 1);
+      continue;
+    }
+    if (p.y > H + 50) pickups.splice(i, 1);
+  }
+
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    e.y += spd - e.speed * 0.4;
+
+    if (Math.abs(player.x - e.x) < 32 && Math.abs(player.y - e.y) < 56) {
+      if (nitroTimer > 0) {
+        money += 10;
+        localStorage.setItem('krace_money', money);
+        updateUI();
+        addSparks(e.x, e.y, '#f97316', 20);
+        playTone(200, 'square', 0.2);
+        enemies.splice(i, 1);
+        continue;
+      } else if (hasShield) {
+        hasShield = false;
+        addSparks(e.x, e.y, '#3b82f6', 20);
+        playTone(300, 'sawtooth', 0.25);
+        enemies.splice(i, 1);
+        continue;
+      } else {
+        playing = false;
+        playTone(110, 'sawtooth', 0.5, 0.25);
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+        const finalDist = Math.floor(distance);
+        if (finalDist > highScore) {
+          highScore = finalDist;
+          localStorage.setItem('krace_hi', highScore);
+        }
+        updateUI();
+        menuTitle.textContent = 'КЫРСЫК БОЛДУ!';
+        menuDesc.innerHTML = `Басып өткөн жол: <b>${finalDist} м</b><br>Баланс: <b>$${money}</b>`;
+        document.getElementById('playBtn').textContent = 'КАЙРА ОЙНОО';
+        menuScreen.style.display = 'flex';
+        return;
+      }
+    }
+    if (e.y > H + 100) enemies.splice(i, 1);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.life--;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawCar(x, y, w, h, color, accent, isPlayer = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, 8);
+  else ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.fill();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-w / 2 + 5, isPlayer ? -h / 2 + 12 : 4, w - 10, 14);
+
+  ctx.fillStyle = isPlayer ? '#fef08a' : '#ef4444';
+  const lightY = isPlayer ? -h / 2 + 2 : h / 2 - 5;
+  ctx.fillRect(-w / 2 + 4, lightY, 7, 4);
+  ctx.fillRect(w / 2 - 11, lightY, 7, 4);
+
+  if (isPlayer && hasShield) {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, h * 0.65, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function draw() {
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(0, 0, W, H);
+
+  const roadW = Math.min(W * 0.88, 380);
+  const roadX = (W - roadW) / 2;
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(roadX, 0, roadW, H);
+
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillRect(roadX - 4, 0, 4, H);
+  ctx.fillRect(roadX + roadW, 0, 4, H);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([25, 25]);
+  ctx.lineDashOffset = -(distance * 18) % 50;
+  for (let i = 1; i < LANES; i++) {
+    const lx = roadX + (roadW / LANES) * i;
+    ctx.beginPath();
+    ctx.moveTo(lx, 0);
+    ctx.lineTo(lx, H);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const p of pickups) {
+    if (p.type === 'coin') {
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.fillText('$', p.x, p.y + 1);
+    } else if (p.type === 'cash') {
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(p.x - 14, p.y - 9, 28, 18);
+      ctx.fillStyle = '#fff'; ctx.fillText('$$', p.x, p.y + 1);
+    } else {
+      const icons = { nitro: '⚡', magnet: '🧲', shield: '🛡️' };
+      ctx.fillText(icons[p.type], p.x, p.y);
+    }
+  }
+
+  for (const e of enemies) drawCar(e.x, e.y, e.w, e.h, e.color, '#000', false);
+
+  drawCar(player.x, player.y, player.w, player.h, player.color, player.accent, true);
+
+  for (const pt of particles) {
+    ctx.fillStyle = pt.color;
+    ctx.globalAlpha = pt.life / 25;
+    ctx.fillRect(pt.x, pt.y, 4, 4);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function loop() {
+  if (!playing) return;
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
+
